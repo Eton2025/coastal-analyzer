@@ -1,0 +1,9 @@
+streamlit>=1.40
+pydeck
+python-dotenv
+pydantic>=2
+anthropic
+requests
+opencv-python-headless
+numpy
+pillow
