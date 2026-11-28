@@ -2,7 +2,7 @@
 Pydantic checks that every field has the right type, so bad data fails early.
 """
 from typing import Optional           # "Optional[str]" = a str or None (works on Python 3.9)
-from typing import Optional
+
 from pydantic import BaseModel        # base class that adds type checking
 
 
@@ -40,3 +40,13 @@ class AIAnalysis(BaseModel):
     key_conflicts: list[str]          # the clashes the AI thinks matter most
     recommendations: list[str]        # suggested actions
     provider: str = ""                # filled in by ai_service: who answered
+
+
+class SortResult(BaseModel):
+    """Output of classifier for one item on the smart bin."""
+    label: str                        # what the model said, e.g. "0 Plastic"
+    confidence: float                 # 0-1 (llava gives a fixed value)
+    method: str                       # teachable | llava | manual
+    bin: str                          # chosen bin, e.g. "plastic" ("" = no decision)
+    angle: int                        # servo angle for that bin
+    note: str = ""                    # fallback messages, if any

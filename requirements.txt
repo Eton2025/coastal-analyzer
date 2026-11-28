@@ -7,3 +7,5 @@ requests
 opencv-python-headless
 numpy
 pillow
+pyserial
+# tensorflow   # only needed for the Teachable Machine model: pip install tensorflow

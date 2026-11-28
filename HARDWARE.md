@@ -1,46 +1,58 @@
-# How the hardware connects to the app
+# How the hardware connects to the app (Smart Coastal Bin)
 
 Search the code for `[HW]` to see every line that's part of this chain.
 
 ```
-[ 4-key keypad / conductive pads ]
-        │  wires to GPIO 4, 5, 6, 7
-        ▼
-[ ESP32-S3-DevKitC-1 ]  firmware/keypad_hid/keypad_hid.ino
-        │  reads the keys, debounces, types '1'-'4' as a USB keyboard
-        ▼  USB cable (native "USB" port)
-[ Laptop ]  sees an ordinary keyboard, so no drivers are needed
-        │
-        ▼
-[ Browser: Streamlit page ]  ui/keyboard.py
-        │  JavaScript catches the key and clicks the button labelled "[1] …" to "[4] …"
-        ▼
-[ app.py ]  config.KEYMAP decides what each key does
-        ├─ 1 → toggle_layer("conservation")  → map redraws (ui/map_view.py)
-        ├─ 2 → toggle_layer("shipping")      → map redraws
-        ├─ 3 → toggle_layer("waste")         → map redraws
-        └─ 4 → run_analysis()                → services/ai_service.py → AI insights panel
+ ITEM placed on slope
+      │
+      ├─▶ IR "Avoid" sensor (GPIO 8) ─┐
+      │                               ├─▶ ESP32 types '1' as a USB KEYBOARD
+ 4-key keypad (GPIO 4-7) ─────────────┘     ('2'/'3'/'4' = manual sort)
+                                                    │  USB cable ("USB" port)
+                                                    ▼
+ Laptop: browser ─ ui/keyboard.py clicks "[1] Scan item"
+          app.py → services/classifier.py: webcam photo → material (Teachable Machine / llava)
+                 → config.BINS: material → angle (e.g. plastic 30°)
+                 → services/serial_link.py sends "A30\n" ──▶ same USB cable (serial)
+                                                    │
+                                                    ▼
+ ESP32 (firmware/smart_bin/smart_bin.ino): servo on GPIO 18 tilts slope to 30°,
+ waits 1.2 s for the item to slide into the bin, returns to level (90°), replies "OK 30"
 ```
+
+## Wiring (ESP32-S3-DevKitC-1)
+
+| Part | Pins |
+|---|---|
+| Keypad keys 1–4 | each key: GPIO 4 / 5 / 6 / 7 ↔ GND |
+| IR "Avoid" sensor (37-in-1 kit) | VCC → 3V3, GND → GND, OUT → GPIO 8 |
+| SG90 servo | brown → GND, red → 5V, orange → GPIO 18 |
+
+Get a Fabrication Assistant to check the wiring before powering up (FabLab rule).
+
+## Flashing
+Open `firmware/smart_bin/smart_bin.ino` in Arduino IDE. Settings are at the top of the file:
+ESP32S3 Dev Module, USB Mode = USB-OTG (TinyUSB), **USB CDC On Boot = Enabled**,
+install the **ESP32Servo** library. Upload over the "USB" port.
 
 ## Files and their hardware role
 
-| File | Touches hardware? | Role |
-|------|-------------------|------|
-| `firmware/keypad_hid/keypad_hid.ino` | **Yes, runs on the board** | Reads keys/pads and sends key presses over USB |
-| `config.py` (`KEYMAP`) | **Yes, mapping** | Which key does what. Must match `KEYS[]` in the firmware |
-| `ui/keyboard.py` | **Yes, receiver** | Catches the key presses in the browser and clicks the matching button |
-| `app.py` (buttons + actions) | **Yes, actions** | What happens when a key is pressed |
-| `ui/map_view.py` | Indirect | Draws whichever layers keys 1–3 turned on |
-| `services/ai_service.py` | Indirect | Runs when key 4 is pressed |
-| `services/msp_analyzer.py`, `services/cv_processor.py`, `schemas.py` | No | Pure analysis |
+| File | Hardware role |
+|---|---|
+| `firmware/smart_bin/smart_bin.ino` | **Runs on the board**: keypad + IR → keystrokes; serial angle → servo |
+| `config.py` (`KEYMAP`, `BINS`, `HOME_ANGLE`, `SERIAL_*`) | Key meanings, bin angles, serial settings (angles can be tuned without re-flashing) |
+| `ui/keyboard.py` | Catches key presses in the browser and clicks the matching button |
+| `services/serial_link.py` | Sends angles to the ESP32. Falls back to **simulated** mode if no board is found |
+| `app.py` (`scan`, `manual_sort`, `record`) | What happens on each key press |
+| `services/classifier.py` | Webcam + AI (no hardware pins) |
 
-## Changing a key
-1. Firmware: change `KEYS[]` (what the board types).
-2. App: change the matching entry in `config.KEYMAP`.
-Both must use the same character.
+## Testing order
+1. App with no hardware: the sidebar shows "Simulated". Press **1** to check the camera and classifier work.
+2. Flash the ESP32, plug it in, click **Retry ESP32 connection**: the sidebar shows "ESP32 connected".
+3. Press keypad **2/3/4**: the servo should tilt to each bin angle and come back.
+4. Wave a hand at the IR sensor: the app should scan automatically.
+5. Tune `config.BINS` angles to match the real slope and bins.
 
-## Physical builds (FabLab, Saturday 9am–5:30pm)
-- **Enclosure** (3D print or acrylic): a box with key holes and a USB cable exit. Label the keys 🌿 🚢 🗑 ✨.
-- **Coastline console** (acrylic + bender): a slanted stand with an engraved coastline, with each key placed over its area.
-- **Touch-pad map** (copper tape, soldering): set `USE_TOUCH = true` and wire each pad to GPIO 4–7.
-  Don't touch the pads for 1 second after power-up while they calibrate. Keep the mechanical keypad as a backup.
+If keyboard + serial on one cable misbehave: set `USE_UART_FOR_COMMANDS 1` in the sketch, add a second cable to the "UART" port, and set `SERIAL_PORT` in `.env`.
+
+The old keypad-console sketch (`firmware/keypad_hid/`) and shell (`hardware/shell/`) are kept as a backup.

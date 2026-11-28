@@ -1,4 +1,4 @@
-# 🌊 Coastal MSP Planner
+# ♻️ Smart Coastal Bin + Coastal MSP Planner
 
 **Problem:** Singapore's coast is a shared resource used by shipping, protected habitats and
 new energy sites, while waste and runoff from land keep reaching the sea. Planners can't
@@ -28,22 +28,18 @@ streamlit run app.py
 No API key? Set `AI_PROVIDER=mock` (instant, fake answers) or install Ollama and run
 `ollama pull llama3.1`.
 
-## Keypad / keyboard
-| Key | Action |
-|-----|--------|
-| `1` | Toggle protected zones |
-| `2` | Toggle shipping lanes |
-| `3` | Toggle waste / runoff hotspots |
-| `4` | AI insights for the current zone |
-| `←` / `→` (laptop) | Previous / next zone |
+## Smart bin
+A camera identifies each item's material, and a servo tilts the slope to drop it into the right bin.
 
-Renewable-energy sites are toggled from the sidebar.
+| Input | Action |
+|---|---|
+| IR sensor (item placed) or key `1` | Scan item: photo → AI → tilt to that bin |
+| Keys `2` / `3` / `4` | Manual sort into plastic / paper / metal (backup) |
+| `←` / `→` (laptop) | Switch zones on the map tab |
 
-Click once on the page first so the browser window has focus.
-
-**Hardware:** flash `firmware/keypad_hid/keypad_hid.ino` to the ESP32-S3 (instructions at the
-top of the file). It acts as a USB keyboard, so no drivers are needed. Set `USE_TOUCH = true`
-for conductive pads instead of mechanical keys.
+Classifier (sidebar or `CLASSIFIER` in `.env`): `teachable` (put the Teachable Machine Keras export in
+`models/`, needs `pip install tensorflow`), `llava` (Ollama vision model), or `manual`.
+Bin angles: `config.BINS`. Wiring and flashing: see `HARDWARE.md`.
 
 ## Data
 `data/zones.geojson` is **sample, fictional data** for the demo. Replace it with real layers

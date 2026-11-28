@@ -1,4 +1,4 @@
-# Coastal MSP Planner — What the Hack SUTD, Green Intelligence track
+# Smart Coastal Bin + Coastal MSP Planner — What the Hack SUTD, Green Intelligence track
 
 Brief: "How might we rethink the way we consume, manage and utilise our everyday resources
 to minimise waste, reduce environmental impact and create more sustainable communities?"
@@ -19,10 +19,13 @@ Python 3.11, Streamlit (UI + pydeck map), OpenCV, Pydantic. No new frameworks.
 - services/msp_analyzer.py — zone coverage + conflicts from data/zones.geojson.
 - services/cv_processor.py — water/shoreline measurement from images (no AI).
 - services/ai_service.py — ALL LLM calls. Providers: claude | ollama | mock, with fallbacks.
+- services/classifier.py — webcam photo -> material (Teachable Machine Keras / llava / manual).
+- services/serial_link.py — sends servo angles to the ESP32 ("A30\n"); simulated if no board.
+- firmware/smart_bin/smart_bin.ino — ESP32: keypad + IR sensor as keyboard, servo via serial. MAIN sketch.
 - ui/keyboard.py — JS bridge: keypad keys 1-4 toggle protected/shipping/waste layers and
   run AI insights; laptop arrow keys switch zones. Buttons are labelled "[1] ...", "[←] ...".
 - ui/map_view.py — pydeck layers.
-- firmware/keypad_hid — ESP32-S3 sketch that acts as a USB keyboard.
+- firmware/keypad_hid — old keypad-only sketch (backup).
 
 ## Rules
 - Numbers come from services; the LLM only interprets them. Never let the LLM measure.

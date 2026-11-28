@@ -1,7 +1,7 @@
-"""Coastal MSP Planner — Streamlit app.  Run:  streamlit run app.py
+"""Smart Coastal Bin + Coastal MSP Planner — Streamlit app.  Run:  streamlit run app.py
 
-Keypad:  1 = protected zones   2 = shipping lanes   3 = waste/runoff   4 = AI insights
-Laptop:  ← / → switch zones.   Edit config.KEYMAP to change.
+Keypad / IR sensor:  1 = scan item   2 / 3 / 4 = manual sort into plastic / paper / metal
+Laptop:  ← / → switch map zones.   Edit config.KEYMAP and config.BINS to change.
 
 [HW] marks lines that are part of the keypad -> app chain.
 """
@@ -10,7 +10,9 @@ import os                                                   # list the sample im
 import streamlit as st                                      # the web UI framework
 
 import config                                               # all settings (incl. KEYMAP)
-from services import ai_service, cv_processor, msp_analyzer  # our three "brains"
+from services import ai_service, cv_processor, msp_analyzer  # coastal map "brains"
+from services import classifier                              # smart bin: photo -> material
+from services.serial_link import BinLink                     # [HW] smart bin: laptop -> ESP32 servo
 from ui.keyboard import button_label, enable_shortcuts      # [HW] keypad bridge
 from ui.map_view import build_map                           # draws the map
 
@@ -33,6 +35,18 @@ st.session_state.setdefault("zone_idx", 0)                  # which zone is sele
 st.session_state.setdefault("visible", set(config.LAYERS))  # which layers are on (start with all on)
 st.session_state.setdefault("analyses", {})                 # saved AI results: zone_id -> AIAnalysis
 st.session_state.setdefault("cv_result", None)              # last image-analysis result (if any)
+st.session_state.setdefault("bin_counts", {b: 0 for b in config.BINS})  # items sorted per bin
+st.session_state.setdefault("sort_log", [])                 # recent sorts, newest first
+st.session_state.setdefault("last_photo", None)             # last camera frame (RGB) for display
+st.session_state.setdefault("last_sort", None)              # last SortResult
+
+
+@st.cache_resource                                          # open the serial port once, keep it open
+def get_link() -> BinLink:
+    return BinLink()                                        # [HW] finds the ESP32 or goes simulated
+
+
+link = get_link()
 
 
 # ---------- actions (shared by buttons and keypad) ---------------------------
@@ -44,11 +58,11 @@ def next_zone():                                            # laptop → key / N
     st.session_state.zone_idx = (st.session_state.zone_idx + 1) % len(reports)  # go forward one, wrap around
 
 
-def toggle_layer(kind: str):                                # [HW] keypad keys 1, 2, 3 end up here
+def toggle_layer(kind: str):                                # map layer buttons
     st.session_state.visible ^= {kind}                      # [HW] add the layer if hidden, remove if shown
 
 
-def run_analysis():                                         # [HW] keypad key 4 ends up here
+def run_analysis():                                         # map "AI insights" button
     report = reports[st.session_state.zone_idx]             # the currently selected zone
     try:
         st.session_state.analyses[report.zone_id] = ai_service.analyze(   # ask the AI about this zone...
@@ -57,6 +71,34 @@ def run_analysis():                                         # [HW] keypad key 4 
     except Exception as e:                                  # every provider failed
         st.session_state.analyses[report.zone_id] = None    # mark this zone as "failed"
         st.session_state.last_error = str(e)                # keep the message to show the user
+
+
+def record(bin_name: str, how: str, label: str = "", confidence: float = 0.0):
+    """Tilt the slope into a bin and count it."""
+    angle = config.BINS[bin_name]
+    reply = link.tilt(angle)                                # [HW] servo moves the slope
+    st.session_state.bin_counts[bin_name] += 1
+    st.session_state.sort_log.insert(0, {"bin": bin_name, "angle": angle, "how": how,
+                                         "label": label, "confidence": confidence, "board": reply})
+    st.session_state.sort_log = st.session_state.sort_log[:20]
+
+
+def scan():                                                 # [HW] keypad key 1 or IR sensor ends up here
+    try:
+        frame = classifier.capture()                        # webcam photo (BGR)
+    except Exception as e:
+        st.session_state.last_sort, st.session_state.bin_error = None, str(e)
+        return
+    st.session_state.last_photo = frame[:, :, ::-1]         # BGR -> RGB for display
+    st.session_state.bin_error = ""
+    result = classifier.classify(frame, method=st.session_state.get("classifier_choice"))
+    st.session_state.last_sort = result
+    if result.bin:                                          # AI made a decision -> sort it
+        record(result.bin, result.method, result.label, result.confidence)
+
+
+def manual_sort(i: int):                                    # [HW] keypad keys 2, 3, 4 end up here
+    record(list(config.BINS)[i], "manual")
 
 
 # ---------- sidebar ------------------------------------------------------------
@@ -69,8 +111,19 @@ with st.sidebar:                                            # everything below g
     )
     st.caption("If the chosen provider fails, the app falls back to: " + " → ".join(config.AI_FALLBACKS))
     st.divider()                                            # horizontal line
+    st.subheader("Smart bin")
+    st.selectbox("Classifier", ["teachable", "llava", "manual"],
+                 index=["teachable", "llava", "manual"].index(config.CLASSIFIER), key="classifier_choice",
+                 help="teachable = team's Teachable Machine model; llava = Ollama vision model; manual = keys 2-4")
+    st.caption(("🟢 ESP32 connected: " + link.port) if not link.simulated
+               else ("🟡 Simulated (no ESP32): " + link.error))     # [HW] connection status
+    if link.simulated and st.button("Retry ESP32 connection"):      # [HW] plugged in after starting?
+        get_link.clear()
+        st.rerun()
     st.subheader("Keypad")                                  # [HW] reminder of what each key does
-    st.markdown("`1` protected zones · `2` shipping lanes  \n`3` waste/runoff · `4` AI insights  \n`←` `→` switch zones (laptop)")
+    names = list(config.BINS)
+    st.markdown(f"`1` scan item (or IR sensor)  \n`2` {names[0]} · `3` {names[1]} · `4` {names[2]}  \n"
+                "`←` `→` switch map zones (laptop)")
     if st.checkbox("Show renewable energy sites", value="energy" in st.session_state.visible):  # energy has no key
         st.session_state.visible.add("energy")              # ticked -> show energy layer
     else:
@@ -78,34 +131,72 @@ with st.sidebar:                                            # everything below g
     st.divider()
     st.caption("Map data in data/zones.geojson is SAMPLE data for the demo.")  # honesty label
 
-# ---------- header + controls ------------------------------------------------
-enable_shortcuts()                                          # [HW] start listening for keypad key presses
-report = reports[st.session_state.zone_idx]                 # the zone to display this run
+# ---------- header -------------------------------------------------------------
+enable_shortcuts()                                          # [HW] start listening for keypad / IR key presses
+report = reports[st.session_state.zone_idx]                 # the zone to display on the map tab
 
-st.title("🌊 Coastal MSP Planner")                          # page title
-st.caption("Managing shared coastal resources: protecting habitats, cutting waste and runoff, "
-           "and balancing shipping and energy use")         # one-line pitch
+st.title("♻️ Smart Coastal Bin")                            # page title
+st.caption("Sorting waste before it reaches the sea, and mapping where coastal litter pressure is highest")
 
-# Row 1: the four keypad keys
-cols = st.columns(4)                                        # [HW] four buttons = four physical keys
-for col, kind in zip(cols[:3], ["conservation", "shipping", "waste"]):  # [HW] keys 1, 2, 3
-    on = "✅" if kind in st.session_state.visible else "⬜"   # show whether the layer is on
-    col.button(button_label(f"toggle_{kind}", f"{on} {config.LAYERS[kind]['label']}"),  # [HW] label "[1] ✅ Protected zones"
-               on_click=toggle_layer, args=(kind,), use_container_width=True)  # [HW] key press/click -> toggle_layer
-cols[3].button(button_label("analyze", "AI insights"), on_click=run_analysis,  # [HW] key 4 -> "[4] AI insights"
-               use_container_width=True, type="primary")    # highlighted button
+tab_bin, tab_map, tab_image = st.tabs(["Smart bin", "Planning map", "Coastline image analysis"])
 
-# Row 2: zone navigation (laptop arrow keys)
-n1, n2, n3 = st.columns([1, 3, 1])                          # small | wide | small
-n1.button(button_label("prev_zone", "Prev zone"), on_click=prev_zone, use_container_width=True)  # "[←] Prev zone"
-n2.markdown(f"<div style='text-align:center;padding-top:6px'><b>{report.name}</b> "
-            f"({st.session_state.zone_idx + 1}/{len(reports)})</div>", unsafe_allow_html=True)  # e.g. "Zone 2 (2/4)"
-n3.button(button_label("next_zone", "Next zone"), on_click=next_zone, use_container_width=True)  # "[→] Next zone"
+# ---------- tab 0: smart bin ---------------------------------------------------
+with tab_bin:
+    names = list(config.BINS)
+    c = st.columns(4)                                       # [HW] four buttons = four physical keys
+    c[0].button(button_label("scan", "Scan item"), on_click=scan,
+                use_container_width=True, type="primary")   # [HW] "[1] Scan item"
+    for i in range(3):                                      # [HW] "[2] Plastic", "[3] Paper", "[4] Metal"
+        c[i + 1].button(button_label(f"sort_{i}", names[i].capitalize()), on_click=manual_sort,
+                        args=(i,), use_container_width=True)
+    if len(names) > 3:                                      # extra bins (no key) get their own button
+        for extra in names[3:]:
+            st.button(f"Sort into {extra}", on_click=record, args=(extra, "manual"))
 
-tab_map, tab_image = st.tabs(["Planning map", "Coastline image analysis"])  # two tabs
+    if st.session_state.get("bin_error"):
+        st.error(st.session_state.bin_error)
+
+    left, right = st.columns([3, 2])
+    with left:
+        if st.session_state.last_photo is not None:
+            st.image(st.session_state.last_photo, caption="Last scan", use_container_width=True)
+        else:
+            st.info("Place an item on the slope (the IR sensor scans automatically) or press **1**.")
+    with right:
+        r = st.session_state.last_sort
+        if r is not None:
+            if r.bin:
+                st.markdown(f"### → **{r.bin.capitalize()}**  ({r.angle}°)")
+                st.caption(f"Model said: {r.label} · confidence {r.confidence:.0%} · via {r.method}")
+            else:
+                st.warning("No AI decision. Sort manually with keys 2–4.")
+            if r.note:
+                st.caption(r.note)
+        st.markdown("**Items sorted**")
+        total = sum(st.session_state.bin_counts.values()) or 1
+        for b, n in st.session_state.bin_counts.items():
+            st.progress(n / total, text=f"{b.capitalize()}: {n}")
+        if st.session_state.sort_log:
+            st.markdown("**Recent**")
+            for e in st.session_state.sort_log[:5]:
+                how = f"{e['how']}" + (f" · {e['confidence']:.0%}" if e["how"] != "manual" else "")
+                st.caption(f"{e['bin']} ({e['angle']}°) · {how} · board: {e['board']}")
 
 # ---------- tab 1: map + zone report ------------------------------------------
 with tab_map:
+    # map controls (moved here from the top of the page)
+    cols = st.columns(4)
+    for col, kind in zip(cols[:3], ["conservation", "shipping", "waste"]):
+        on = "✅" if kind in st.session_state.visible else "⬜"   # show whether the layer is on
+        col.button(f"{on} {config.LAYERS[kind]['label']}", on_click=toggle_layer, args=(kind,),
+                   use_container_width=True)
+    cols[3].button("AI insights", on_click=run_analysis, use_container_width=True)
+    n1, n2, n3 = st.columns([1, 3, 1])
+    n1.button(button_label("prev_zone", "Prev zone"), on_click=prev_zone, use_container_width=True)  # "[←] Prev zone"
+    n2.markdown(f"<div style='text-align:center;padding-top:6px'><b>{report.name}</b> "
+                f"({st.session_state.zone_idx + 1}/{len(reports)})</div>", unsafe_allow_html=True)
+    n3.button(button_label("next_zone", "Next zone"), on_click=next_zone, use_container_width=True)  # "[→] Next zone"
+
     left, right = st.columns([3, 2])                        # map on the left, report on the right
     with left:
         st.pydeck_chart(build_map(features, report.zone_id, st.session_state.visible))  # [HW] map reflects keys 1-3
@@ -151,7 +242,7 @@ with tab_map:
         elif report.zone_id in st.session_state.analyses:   # we tried, but it failed
             st.error(f"AI analysis failed: {st.session_state.get('last_error', 'unknown error')}")
         else:                                               # not analysed yet
-            st.info("Press **4** (or the AI insights button) to analyse this zone.")  # [HW] prompt to press key 4
+            st.info("Press **AI insights** to analyse this zone.")
 
 # ---------- tab 2: image analysis --------------------------------------------
 with tab_image:
