@@ -4,7 +4,6 @@ only interprets them, it never measures.
 (No hardware code here, but keypad key 4 is what triggers analyze().)
 """
 import json                                    # build and read JSON
-from typing import Optional
 from typing import Optional                    # "a value or None" (Python 3.9 friendly)
 
 import requests                                # HTTP calls to the local Ollama server
@@ -18,22 +17,41 @@ You help manage the coast as a shared resource: protect habitats, reduce waste a
 reaching the sea, and balance human uses like shipping and renewable energy.
 Prioritise actions that cut waste at its source and lower environmental impact.
 Base every statement ONLY on the numbers provided. Do not invent data.
+The protected zones listed ALREADY EXIST: never recommend creating new ones; recommend how to
+protect them better from the activities that overlap them.
+Every recommendation must start with the conflict it addresses in square brackets,
+e.g. "[Protected zones vs Shipping lanes] Reroute ...". Address the high-severity conflicts first.
+Use the overall risk level given to you; do not change it.
 Respond with ONLY a JSON object, no other text, matching exactly:
 {"summary": str, "risk_level": "low"|"medium"|"high",
  "key_conflicts": [str], "recommendations": [str]}
 Keep summary under 60 words and give 2-4 concrete recommendations."""
 
 
+def compute_risk(report: ZoneReport) -> str:
+    """Risk level decided by CODE from the measured conflicts, so the badge always matches the data.
+    Any high conflict -> high; any other conflict -> medium; none -> low."""
+    severities = {c.severity for c in report.conflicts}        # e.g. {"high", "medium"}
+    if "high" in severities:
+        return "high"
+    return "medium" if severities else "low"
+
+
+def _label(kind: str) -> str:
+    return config.LAYERS[kind]["label"]                        # "conservation" -> "Protected zones"
+
+
 def build_prompt(report: ZoneReport, cv: Optional[CVResult] = None) -> str:
     lines = [                                                  # the facts we give the AI
         f"Zone: {report.name} ({report.area_km2} km2)",        # which zone and how big
         f"Context: {report.description}",                      # short description
+        f"Overall risk (computed from the data): {compute_risk(report)}",   # AI must use this, not guess
         "Share of zone covered by each activity:",
     ]
-    lines += [f"- {k}: {v:.0%}" for k, v in report.coverage.items()]   # e.g. "- shipping: 33%"
+    lines += [f"- {_label(k)}: {v:.0%}" for k, v in report.coverage.items()]   # e.g. "- Shipping lanes: 33%"
     if report.conflicts:                                       # any clashes?
-        lines.append("Overlapping activities (share of zone where both occur):")
-        lines += [f"- {c.a} vs {c.b}: {c.share:.0%}, severity {c.severity}" for c in report.conflicts]
+        lines.append("Overlapping activities (share of zone where both occur), worst first:")
+        lines += [f"- {_label(c.a)} vs {_label(c.b)}: {c.share:.0%}, severity {c.severity}" for c in report.conflicts]
     else:
         lines.append("No overlapping activities detected.")
     if cv:                                                     # include image results if we have them
@@ -110,6 +128,7 @@ def analyze(report: ZoneReport, cv: Optional[CVResult] = None, provider: Optiona
     for name in dict.fromkeys(chain):                          # removes duplicates, keeps order
         try:
             result = _parse(PROVIDERS[name](prompt))           # call the AI and parse its reply
+            result.risk_level = compute_risk(report)           # code decides risk; AI only explains
             result.provider = name if not failed else f"{name} (after {', '.join(failed)} failed)"  # record who answered
             return result                                      # success -> stop here
         except Exception as e:                                 # keep the demo alive no matter what
