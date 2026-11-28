@@ -1,0 +1,546 @@
+{
+ "type": "FeatureCollection",
+ "name": "SAMPLE DATA - fictional zones for demo only",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "id": "Z1",
+    "name": "Zone 1 \u2013 Western Approaches",
+    "description": "Busy western shipping approach with seagrass meadows near the coast."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.6,
+       1.12
+      ],
+      [
+       103.75,
+       1.12
+      ],
+      [
+       103.75,
+       1.24
+      ],
+      [
+       103.6,
+       1.24
+      ],
+      [
+       103.6,
+       1.12
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "id": "Z2",
+    "name": "Zone 2 \u2013 Southern Islands",
+    "description": "Island cluster with coral reefs, recreation and nearby anchorages."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.75,
+       1.15
+      ],
+      [
+       103.88,
+       1.15
+      ],
+      [
+       103.88,
+       1.25
+      ],
+      [
+       103.75,
+       1.25
+      ],
+      [
+       103.75,
+       1.15
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "id": "Z3",
+    "name": "Zone 3 \u2013 Central Strait",
+    "description": "Main shipping corridor with a candidate offshore solar site."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.88,
+       1.12
+      ],
+      [
+       104.02,
+       1.12
+      ],
+      [
+       104.02,
+       1.24
+      ],
+      [
+       103.88,
+       1.24
+      ],
+      [
+       103.88,
+       1.12
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "id": "Z4",
+    "name": "Zone 4 \u2013 Eastern Approaches",
+    "description": "Eastern waters with reef habitat and a proposed energy site."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.02,
+       1.2
+      ],
+      [
+       104.15,
+       1.2
+      ],
+      [
+       104.15,
+       1.32
+      ],
+      [
+       104.02,
+       1.32
+      ],
+      [
+       104.02,
+       1.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "shipping",
+    "id": "S1",
+    "name": "Main shipping lane",
+    "description": "Sample traffic separation scheme"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.6,
+       1.15
+      ],
+      [
+       104.15,
+       1.205
+      ],
+      [
+       104.15,
+       1.245
+      ],
+      [
+       103.6,
+       1.19
+      ],
+      [
+       103.6,
+       1.15
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conservation",
+    "id": "C1",
+    "name": "Western seagrass",
+    "description": "Sample seagrass habitat"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.62,
+       1.18
+      ],
+      [
+       103.7,
+       1.18
+      ],
+      [
+       103.7,
+       1.23
+      ],
+      [
+       103.62,
+       1.23
+      ],
+      [
+       103.62,
+       1.18
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conservation",
+    "id": "C2",
+    "name": "Southern Islands reefs",
+    "description": "Sample coral reef habitat"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.78,
+       1.19
+      ],
+      [
+       103.86,
+       1.19
+      ],
+      [
+       103.86,
+       1.24
+      ],
+      [
+       103.78,
+       1.24
+      ],
+      [
+       103.78,
+       1.19
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conservation",
+    "id": "C3",
+    "name": "Eastern reef",
+    "description": "Sample reef habitat"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.05,
+       1.25
+      ],
+      [
+       104.12,
+       1.25
+      ],
+      [
+       104.12,
+       1.31
+      ],
+      [
+       104.05,
+       1.31
+      ],
+      [
+       104.05,
+       1.25
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "energy",
+    "id": "E1",
+    "name": "Offshore solar site A",
+    "description": "Sample candidate floating solar"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.7,
+       1.13
+      ],
+      [
+       103.78,
+       1.13
+      ],
+      [
+       103.78,
+       1.2
+      ],
+      [
+       103.7,
+       1.2
+      ],
+      [
+       103.7,
+       1.13
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "energy",
+    "id": "E2",
+    "name": "Offshore solar site B",
+    "description": "Sample candidate floating solar"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.92,
+       1.2
+      ],
+      [
+       104.0,
+       1.2
+      ],
+      [
+       104.0,
+       1.235
+      ],
+      [
+       103.92,
+       1.235
+      ],
+      [
+       103.92,
+       1.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "energy",
+    "id": "E3",
+    "name": "Tidal energy test site",
+    "description": "Sample candidate tidal turbines"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.04,
+       1.24
+      ],
+      [
+       104.1,
+       1.24
+      ],
+      [
+       104.1,
+       1.28
+      ],
+      [
+       104.04,
+       1.28
+      ],
+      [
+       104.04,
+       1.24
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "waste",
+    "id": "W1",
+    "name": "Western runoff hotspot",
+    "description": "Sample: stormwater and river runoff plume"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.66,
+       1.21
+      ],
+      [
+       103.72,
+       1.21
+      ],
+      [
+       103.72,
+       1.25
+      ],
+      [
+       103.66,
+       1.25
+      ],
+      [
+       103.66,
+       1.21
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "waste",
+    "id": "W2",
+    "name": "Southern Islands litter hotspot",
+    "description": "Sample: floating marine litter accumulation"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.84,
+       1.22
+      ],
+      [
+       103.88,
+       1.22
+      ],
+      [
+       103.88,
+       1.25
+      ],
+      [
+       103.84,
+       1.25
+      ],
+      [
+       103.84,
+       1.22
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "waste",
+    "id": "W3",
+    "name": "Eastern runoff hotspot",
+    "description": "Sample: drainage outfall plume"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.08,
+       1.28
+      ],
+      [
+       104.13,
+       1.28
+      ],
+      [
+       104.13,
+       1.32
+      ],
+      [
+       104.08,
+       1.32
+      ],
+      [
+       104.08,
+       1.28
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "waste",
+    "id": "W4",
+    "name": "Anchorage discharge area",
+    "description": "Sample: vessel waste / oily discharge reports"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       103.93,
+       1.17
+      ],
+      [
+       103.99,
+       1.17
+      ],
+      [
+       103.99,
+       1.21
+      ],
+      [
+       103.93,
+       1.21
+      ],
+      [
+       103.93,
+       1.17
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
