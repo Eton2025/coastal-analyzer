@@ -46,10 +46,15 @@ install the **ESP32Servo** library. Upload over the "USB" port.
 | `app.py` (`scan`, `manual_sort`, `record`) | What happens on each key press |
 | `services/classifier.py` | Webcam + AI (no hardware pins) |
 
+## See it move without hardware: Virtual bin
+The Smart bin tab has a **Virtual bin**: an animated servo dial that swings to each bin's angle exactly as the
+code tells the real servo to. Press **2/3/4** or **▶ Test all bins** to watch it. With the ESP32 connected, the real
+servo moves at the same time (the label switches from SIMULATED to LIVE), so it doubles as a servo test.
+
 ## Testing order
-1. App with no hardware: the sidebar shows "Simulated". Press **1** to check the camera and classifier work.
+1. App with no hardware: the sidebar shows "Simulated". Press **▶ Test all bins** and watch the Virtual bin swing to every bin. Press **1** to check the camera and classifier work.
 2. Flash the ESP32, plug it in, click **Retry ESP32 connection**: the sidebar shows "ESP32 connected".
-3. Press keypad **2/3/4**: the servo should tilt to each bin angle and come back.
+3. Press **▶ Test all bins**, then keypad **2/3/4**: the real servo should tilt to each bin angle and come back, matching the Virtual bin.
 4. Wave a hand at the IR sensor: the app should scan automatically.
 5. Tune `config.BINS` angles to match the real slope and bins.
 

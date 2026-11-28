@@ -15,6 +15,7 @@ from services import classifier                              # smart bin: photo 
 from services.serial_link import BinLink                     # [HW] smart bin: laptop -> ESP32 servo
 from ui.keyboard import button_label, enable_shortcuts      # [HW] keypad bridge
 from ui.map_view import build_map                           # draws the map
+from ui import bin_sim                                      # virtual bin: animated servo dial
 
 st.set_page_config(page_title="Coastal MSP Planner", page_icon="🌊", layout="wide")  # browser tab + wide layout
 
@@ -39,6 +40,9 @@ st.session_state.setdefault("bin_counts", {b: 0 for b in config.BINS})  # items 
 st.session_state.setdefault("sort_log", [])                 # recent sorts, newest first
 st.session_state.setdefault("last_photo", None)             # last camera frame (RGB) for display
 st.session_state.setdefault("last_sort", None)              # last SortResult
+st.session_state.setdefault("sim_angles", [])               # angles the virtual bin should animate
+st.session_state.setdefault("sim_highlight", None)          # bin to highlight on the dial
+st.session_state.setdefault("sim_seq", 0)                   # bumps on every move so the animation replays
 
 
 @st.cache_resource                                          # open the serial port once, keep it open
@@ -81,6 +85,18 @@ def record(bin_name: str, how: str, label: str = "", confidence: float = 0.0):
     st.session_state.sort_log.insert(0, {"bin": bin_name, "angle": angle, "how": how,
                                          "label": label, "confidence": confidence, "board": reply})
     st.session_state.sort_log = st.session_state.sort_log[:20]
+    st.session_state.sim_angles = [angle]                   # virtual bin replays this move
+    st.session_state.sim_highlight = bin_name
+    st.session_state.sim_seq += 1
+
+
+def test_all_bins():                                        # [HW] swing to every bin in turn (no counting)
+    angles = list(config.BINS.values())
+    st.session_state.sim_angles = angles
+    st.session_state.sim_highlight = None
+    st.session_state.sim_seq += 1
+    replies = [link.tilt(a) for a in angles]                # [HW] real servo moves if the ESP32 is connected
+    st.session_state.test_replies = replies
 
 
 def scan():                                                 # [HW] keypad key 1 or IR sensor ends up here
@@ -153,6 +169,9 @@ with tab_bin:
         for extra in names[3:]:
             st.button(f"Sort into {extra}", on_click=record, args=(extra, "manual"))
 
+    st.button("▶ Test all bins (servo + virtual bin)", on_click=test_all_bins,
+              help="Swings to every bin angle in turn. Moves the real servo if the ESP32 is connected; counts don't change.")
+
     if st.session_state.get("bin_error"):
         st.error(st.session_state.bin_error)
 
@@ -181,6 +200,12 @@ with tab_bin:
             for e in st.session_state.sort_log[:5]:
                 how = f"{e['how']}" + (f" · {e['confidence']:.0%}" if e["how"] != "manual" else "")
                 st.caption(f"{e['bin']} ({e['angle']}°) · {how} · board: {e['board']}")
+
+    st.markdown("**Virtual bin**: the servo dial, showing exactly what the code tells the servo to do")
+    bin_sim.render(st.session_state.sim_angles, st.session_state.sim_highlight,
+                   live=not link.simulated, seq=st.session_state.sim_seq)
+    if st.session_state.get("test_replies"):
+        st.caption("Test all bins, board replies: " + " · ".join(st.session_state.test_replies))
 
 # ---------- tab 1: map + zone report ------------------------------------------
 with tab_map:
