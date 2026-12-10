@@ -63,10 +63,10 @@ KEYMAP = {                                 # [HW] key the board types -> what th
 # Bins in order, and the servo angle that tips the slope into each one.
 # Tune angles here (no re-flashing needed). Keys 2/3/4 = the first three bins.
 BINS = {                                   # [HW] material -> servo angle (degrees)
-    "plastic": 30,
-    "paper": 70,
-    "metal": 110,
-    "general": 150,                        # anything unsure or unrecognised goes here
+    "plastic": 15,
+    "paper": 40,
+    "metal": 65,
+    "general": 85,                        # anything unsure or unrecognised goes here
 }
 FALLBACK_BIN = "general"                   # used when the AI isn't confident
 HOME_ANGLE = 90                            # [HW] slope level (must match HOME_ANGLE in smart_bin.ino)
